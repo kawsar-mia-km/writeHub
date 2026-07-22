@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}New Topic - Forum - WriteHub{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <h1 class="text-3xl font-bold mb-8 text-gray-900">Start a New Topic</h1>
+
+    <form method="post" class="space-y-6 bg-white p-8 rounded-xl shadow-md border border-gray-100">
+        {% csrf_token %}
+        {{ form.hp_website }}
+        <div>
+            <label class="block text-gray-700 font-medium mb-2">Category</label>
+            {{ form.category }}
+        </div>
+        <div>
+            <label class="block text-gray-700 font-medium mb-2">Title</label>
+            {{ form.title }}
+            {% if form.title.errors %}<p class="text-red-600 text-sm mt-1">{{ form.title.errors.0 }}</p>{% endif %}
+        </div>
+        <div>
+            <label class="block text-gray-700 font-medium mb-2">Message</label>
+            {{ form.body }}
+        </div>
+        <div class="flex gap-3">
+            <button type="submit" class="px-6 py-2.5 bg-gray-900 hover:bg-gray-800 text-white font-semibold rounded-lg transition">
+                Post Topic
+            </button>
+            <a href="{% url 'forum:forum_home' %}" class="px-6 py-2.5 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 transition">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

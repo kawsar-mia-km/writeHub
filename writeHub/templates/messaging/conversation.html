@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}Chat with {{ other_user.username }} - WriteHub{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <a href="{% url 'messaging:inbox' %}" class="text-sm text-blue-600 hover:underline"><i class="fas fa-arrow-left mr-1"></i>All Messages</a>
+
+    <div class="flex items-center gap-3 mt-3 mb-1">
+        <img src="{{ other_user.profile.avatar_url }}" class="w-11 h-11 rounded-full object-cover">
+        <div>
+            <h1 class="text-xl font-bold text-gray-900">{{ other_user.username }}</h1>
+            <p id="connection-status" class="text-xs text-gray-400">Connecting...</p>
+        </div>
+    </div>
+    <p id="typing-indicator" class="text-xs text-gray-400 italic h-4 mb-1"></p>
+
+    <div id="message-list" class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 mb-4 max-h-[55vh] overflow-y-auto space-y-3">
+        {% for message in thread %}
+        <div class="flex {% if message.sender == user %}justify-end{% else %}justify-start{% endif %}" data-message-id="{{ message.id }}">
+            <div class="max-w-[75%] px-4 py-2 rounded-2xl {% if message.sender == user %}bg-blue-600 text-white{% else %}bg-gray-100 text-gray-800{% endif %}">
+                <p class="text-sm whitespace-pre-line break-words">{{ message.body }}</p>
+                <p class="text-[10px] mt-1 opacity-70">{{ message.created_at|date:"M d, H:i" }}</p>
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-gray-500 text-center py-8" id="empty-hint">No messages yet. Say hello!</p>
+        {% endfor %}
+    </div>
+
+    <form method="post" id="message-form" class="flex gap-2">
+        {% csrf_token %}
+        {{ form.hp_website }}
+        {{ form.body }}
+        <button type="submit" class="px-5 py-2.5 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition shrink-0">
+            <i class="fas fa-paper-plane"></i>
+        </button>
+    </form>
+</div>
+
+{{ other_user.username|json_script:"other-username" }}
+<script>
+(function () {
+    const otherUsername = JSON.parse(document.getElementById("other-username").textContent);
+    const messageList = document.getElementById("message-list");
+    const emptyHint = document.getElementById("empty-hint");
+    const statusEl = document.getElementById("connection-status");
+    const typingEl = document.getElementById("typing-indicator");
+    const form = document.getElementById("message-form");
+    const textarea = form.querySelector("textarea[name=body]");
+
+    const wsScheme = window.location.protocol === "https:" ? "wss" : "ws";
+    const socket = new WebSocket(`${wsScheme}://${window.location.host}/ws/messages/${otherUsername}/`);
+
+    let typingTimeout = null;
+
+    socket.onopen = () => {
+        statusEl.textContent = "Online · live messaging connected";
+        socket.send(JSON.stringify({ type: "read" }));
+    };
+    socket.onclose = () => {
+        statusEl.textContent = "Disconnected -- messages will still send, but reload to see replies.";
+    };
+
+    function appendMessage(body, isSelf, createdAt, messageId) {
+        if (emptyHint) emptyHint.remove();
+        const wrapper = document.createElement("div");
+        wrapper.className = `flex ${isSelf ? "justify-end" : "justify-start"}`;
+        wrapper.dataset.messageId = messageId;
+        const bubble = document.createElement("div");
+        bubble.className = `max-w-[75%] px-4 py-2 rounded-2xl ${isSelf ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-800"}`;
+        const p = document.createElement("p");
+        p.className = "text-sm whitespace-pre-line break-words";
+        p.textContent = body;
+        const time = document.createElement("p");
+        time.className = "text-[10px] mt-1 opacity-70";
+        time.textContent = new Date(createdAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+        bubble.appendChild(p);
+        bubble.appendChild(time);
+        wrapper.appendChild(bubble);
+        messageList.appendChild(wrapper);
+        messageList.scrollTop = messageList.scrollHeight;
+    }
+
+    socket.onmessage = (e) => {
+        const data = JSON.parse(e.data);
+        if (data.type === "message") {
+            appendMessage(data.body, data.is_self, data.created_at, data.id);
+            typingEl.textContent = "";
+            if (!data.is_self) socket.send(JSON.stringify({ type: "read" }));
+        } else if (data.type === "typing") {
+            typingEl.textContent = `${data.username} is typing...`;
+            clearTimeout(typingTimeout);
+            typingTimeout = setTimeout(() => { typingEl.textContent = ""; }, 2500);
+        }
+    };
+
+    let lastTypingSent = 0;
+    textarea.addEventListener("input", () => {
+        const now = Date.now();
+        if (socket.readyState === WebSocket.OPEN && now - lastTypingSent > 1200) {
+            socket.send(JSON.stringify({ type: "typing" }));
+            lastTypingSent = now;
+        }
+    });
+
+    form.addEventListener("submit", (e) => {
+        const body = textarea.value.trim();
+        if (!body) return;
+        if (socket.readyState === WebSocket.OPEN) {
+            e.preventDefault();
+            socket.send(JSON.stringify({ type: "message", message: body }));
+            appendMessage(body, true, new Date().toISOString(), `local-${Date.now()}`);
+            textarea.value = "";
+        }
+        // If the socket isn't open, let the form submit normally (fallback, no JS realtime).
+    });
+
+    // Scroll to the latest message on load.
+    messageList.scrollTop = messageList.scrollHeight;
+})();
+</script>
+{% endblock %}

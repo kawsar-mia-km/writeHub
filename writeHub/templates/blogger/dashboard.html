@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard - WriteHub{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="flex items-center justify-between flex-wrap gap-4 mb-8">
+        <h1 class="text-2xl font-bold text-gray-900">Welcome, {{ user.username }}! Here's your dashboard.</h1>
+        <a href="{% url 'post_create' %}" class="px-4 py-2 text-sm rounded-lg bg-gray-900 hover:bg-gray-800 text-white font-medium transition">
+            <i class="fas fa-plus mr-1"></i>New Post
+        </a>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+        <div class="p-4 bg-blue-50 border-l-4 border-blue-500 rounded">
+            <h3 class="text-2xl font-bold text-blue-600">{{ total_blogs }}</h3>
+            <p class="text-gray-600 text-sm">Total Posts</p>
+        </div>
+        <div class="p-4 bg-green-50 border-l-4 border-green-500 rounded">
+            <h3 class="text-2xl font-bold text-green-600">{{ total_views }}</h3>
+            <p class="text-gray-600 text-sm">Total Views</p>
+        </div>
+        <div class="p-4 bg-yellow-50 border-l-4 border-yellow-500 rounded">
+            <h3 class="text-2xl font-bold text-yellow-600">{{ total_likes }}</h3>
+            <p class="text-gray-600 text-sm">Total Likes</p>
+        </div>
+        <div class="p-4 bg-red-50 border-l-4 border-red-500 rounded">
+            <h3 class="text-2xl font-bold text-red-600">{{ total_comments }}</h3>
+            <p class="text-gray-600 text-sm">Total Comments</p>
+        </div>
+    </div>
+
+    <!-- Engagement chart -->
+    {% if total_blogs %}
+    <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6 mb-10">
+        <h3 class="text-xl font-semibold text-gray-800 mb-4">Engagement — last 30 days</h3>
+        <canvas id="engagementChart" height="90"></canvas>
+    </div>
+    {% endif %}
+
+    <!-- Top posts -->
+    {% if top_posts %}
+    <h3 class="text-xl font-semibold text-gray-800 mb-3">Your top-performing posts</h3>
+    <div class="bg-white rounded-lg shadow-sm border border-gray-100 divide-y mb-10">
+        {% for tp in top_posts %}
+        <div class="p-4 flex items-center justify-between gap-4 flex-wrap">
+            <div class="min-w-0">
+                <a href="{% url 'post_detail' tp.slug %}" class="font-semibold text-gray-800 hover:text-blue-600 break-words">{{ tp.title }}</a>
+                <p class="text-xs text-gray-500 mt-1">{{ tp.created_at|date:"M d, Y" }}</p>
+            </div>
+            <div class="flex gap-4 text-sm text-gray-600 shrink-0">
+                <span title="Views"><i class="fas fa-eye mr-1 text-gray-400"></i>{{ tp.total_views }}</span>
+                <span title="Likes"><i class="fas fa-heart mr-1 text-red-400"></i>{{ tp.num_likes }}</span>
+                <span title="Comments"><i class="fas fa-comment mr-1 text-blue-400"></i>{{ tp.num_comments }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Recent Comments -->
+    <h3 class="text-xl font-semibold text-gray-800 mb-3">Recent Comments on Your Posts</h3>
+    <div class="bg-gray-50 rounded-lg p-4 mb-10">
+        {% for comment in recent_comments %}
+        <div class="mb-3 pb-3 border-b last:border-b-0 last:mb-0 last:pb-0">
+            <p class="text-gray-700"><strong>{{ comment.user.username }}</strong> commented on
+                <a href="{% url 'post_detail' comment.post.slug %}" class="text-blue-600 hover:underline">{{ comment.post.title }}</a>
+            </p>
+            <p class="text-gray-600">{{ comment.content }}</p>
+            <p class="text-sm text-gray-400">{{ comment.created_at|date:"M d, Y" }}</p>
+        </div>
+        {% empty %}
+        <p class="text-gray-500">No recent comments.</p>
+        {% endfor %}
+    </div>
+
+    <!-- Post list -->
+    <h3 class="text-xl font-semibold text-gray-800 mb-3">Your Posts</h3>
+    <div class="space-y-3">
+        {% for blog in blogs %}
+        <div class="p-4 bg-white border rounded-lg shadow-sm flex items-center justify-between gap-4 flex-wrap">
+            <div class="min-w-0">
+                <a href="{% url 'post_detail' blog.slug %}" class="text-lg font-bold text-gray-800 hover:text-blue-600 break-words">{{ blog.title }}</a>
+                <p class="text-sm text-gray-500 mt-1">
+                    {{ blog.get_status_display }} · Views: {{ blog.total_views }} | Likes: {{ blog.num_likes }} | Comments: {{ blog.num_comments }}
+                </p>
+            </div>
+            <div class="flex gap-2 shrink-0">
+                <a href="{% url 'post_edit' blog.slug %}" class="text-sm px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50">Edit</a>
+                <a href="{% url 'post_delete' blog.slug %}" class="text-sm px-3 py-1.5 border border-red-300 text-red-600 rounded-lg hover:bg-red-50">Delete</a>
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-gray-500">You haven't posted any blogs yet. <a href="{% url 'post_create' %}" class="text-blue-600 hover:underline">Write your first post!</a></p>
+        {% endfor %}
+    </div>
+</div>
+
+{% if total_blogs %}
+{{ chart_labels|json_script:"chart-labels" }}
+{{ chart_likes|json_script:"chart-likes" }}
+{{ chart_comments|json_script:"chart-comments" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    const canvas = document.getElementById('engagementChart');
+    if (!canvas || typeof Chart === 'undefined') return;
+    const labels = JSON.parse(document.getElementById('chart-labels').textContent);
+    const likes = JSON.parse(document.getElementById('chart-likes').textContent);
+    const comments = JSON.parse(document.getElementById('chart-comments').textContent);
+    new Chart(canvas, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                { label: 'Likes', data: likes, borderColor: '#eab308', backgroundColor: 'rgba(234, 179, 8, 0.15)', tension: 0.3, fill: true },
+                { label: 'Comments', data: comments, borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.15)', tension: 0.3, fill: true },
+            ],
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { position: 'bottom' } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+        },
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

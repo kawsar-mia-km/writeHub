@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Forum - WriteHub{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="flex items-center justify-between flex-wrap gap-4 mb-10">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Community Forum</h1>
+            <p class="text-gray-600 mt-1">Ask questions, share ideas, and discuss with other writers and readers.</p>
+        </div>
+        {% if user.is_authenticated %}
+        <a href="{% url 'forum:topic_create' %}" class="px-4 py-2 text-sm rounded-lg bg-gray-900 hover:bg-gray-800 text-white font-medium transition">
+            <i class="fas fa-plus mr-1"></i>New Topic
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-4 mb-12">
+        {% for category in categories %}
+        <a href="{% url 'forum:category_detail' category.slug %}" class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <h3 class="font-semibold text-lg text-gray-900 break-words">{{ category.name }}</h3>
+                <p class="text-sm text-gray-500 mt-1">{{ category.description }}</p>
+            </div>
+            <span class="text-sm text-gray-400 whitespace-nowrap shrink-0">{{ category.num_topics }} topic{{ category.num_topics|pluralize }}</span>
+        </a>
+        {% empty %}
+        <p class="text-gray-500 col-span-2">No forum categories yet.</p>
+        {% endfor %}
+    </div>
+
+    <h2 class="text-xl font-bold text-gray-900 mb-4">Recent Discussions</h2>
+    <div class="space-y-3">
+        {% for topic in recent_topics %}
+        <div class="bg-white p-4 rounded-lg border border-gray-100 shadow-sm flex items-center justify-between gap-4">
+            <div class="min-w-0">
+                <a href="{{ topic.get_absolute_url }}" class="font-semibold text-gray-800 hover:text-blue-600 break-words">
+                    {% if topic.is_pinned %}<i class="fas fa-thumbtack text-yellow-500 mr-1" title="Pinned"></i>{% endif %}
+                    {{ topic.title }}
+                </a>
+                <p class="text-sm text-gray-500 mt-1">in {{ topic.category.name }} · by {{ topic.author.username }} · {{ topic.updated_at|timesince }} ago</p>
+            </div>
+            <span class="text-sm text-gray-400 whitespace-nowrap shrink-0"><i class="fas fa-comments mr-1"></i>{{ topic.reply_count }}</span>
+        </div>
+        {% empty %}
+        <p class="text-gray-500">No discussions yet. <a href="{% url 'forum:topic_create' %}" class="text-blue-600 hover:underline">Start one!</a></p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

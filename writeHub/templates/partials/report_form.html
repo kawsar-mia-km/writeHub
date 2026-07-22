@@ -1,0 +1,22 @@
+{% if user.is_authenticated %}
+<details class="inline-block">
+    <summary class="cursor-pointer text-xs text-gray-400 hover:text-red-500 list-none">
+        <i class="fas fa-flag mr-1"></i>Report
+    </summary>
+    <form method="post" action="{% url 'report_content' %}" class="mt-2 p-3 bg-gray-50 rounded-lg border border-gray-200 max-w-xs">
+        {% csrf_token %}
+        <input type="hidden" name="target_type" value="{{ report_target_type }}">
+        <input type="hidden" name="target_id" value="{{ report_target_id }}">
+        <input type="hidden" name="redirect_to" value="{{ request.path }}">
+        <select name="reason" class="w-full text-xs px-2 py-1.5 border border-gray-300 rounded mb-2">
+            <option value="spam">Spam or advertising</option>
+            <option value="harassment">Harassment or hate speech</option>
+            <option value="inappropriate">Inappropriate content</option>
+            <option value="misinformation">Misinformation</option>
+            <option value="other">Other</option>
+        </select>
+        <textarea name="details" rows="2" placeholder="Extra details (optional)" class="w-full text-xs px-2 py-1.5 border border-gray-300 rounded mb-2"></textarea>
+        <button type="submit" class="text-xs px-3 py-1.5 bg-red-500 text-white rounded hover:bg-red-600">Submit Report</button>
+    </form>
+</details>
+{% endif %}

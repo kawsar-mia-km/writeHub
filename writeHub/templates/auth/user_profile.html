@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}My Profile - WriteHub{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid md:grid-cols-3 gap-8">
+    <!-- Profile edit -->
+    <div class="md:col-span-1">
+        <div class="bg-white rounded-xl shadow-md border border-gray-100 p-6 text-center">
+            <img src="{{ profile.avatar_url }}" alt="{{ user.username }}" class="w-24 h-24 rounded-full object-cover mx-auto mb-4 border">
+            <h2 class="text-xl font-bold text-gray-900">{{ user.username }}</h2>
+            <p class="text-gray-500 text-sm">{{ user.email }}</p>
+            {% if profile.profession %}<p class="text-gray-600 text-sm mt-2">{{ profile.profession }}</p>{% endif %}
+            <a href="{% url 'password_change' %}" class="inline-block mt-3 text-sm text-blue-600 hover:underline">
+                <i class="fas fa-key mr-1"></i>Change Password
+            </a>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md border border-gray-100 p-6 mt-6">
+            <h3 class="font-semibold text-gray-800 mb-4">Edit Profile</h3>
+            <form method="post" enctype="multipart/form-data" class="space-y-4">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">First name</label>
+                    {{ form.first_name }}
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Last name</label>
+                    {{ form.last_name }}
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Bio</label>
+                    {{ form.bio }}
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Profession</label>
+                    {{ form.profession }}
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Website</label>
+                    {{ form.website }}
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Avatar</label>
+                    {{ form.avatar }}
+                </div>
+                <button type="submit" class="w-full bg-gray-900 hover:bg-gray-800 text-white font-semibold py-2.5 rounded-lg transition">
+                    Save Changes
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- My posts -->
+    <div class="md:col-span-2">
+        <div class="flex items-center justify-between mb-6">
+            <h3 class="text-xl font-bold text-gray-900">My Posts</h3>
+            <a href="{% url 'post_create' %}" class="px-4 py-2 text-sm rounded-lg bg-gray-900 hover:bg-gray-800 text-white font-medium transition">
+                <i class="fas fa-plus mr-1"></i>New Post
+            </a>
+        </div>
+        <div class="space-y-4">
+            {% for post in my_posts %}
+            <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between gap-4 flex-wrap">
+                <div class="min-w-0">
+                    <a href="{{ post.get_absolute_url }}" class="font-semibold text-gray-800 hover:text-blue-600 break-words">{{ post.title }}</a>
+                    <p class="text-sm text-gray-500 mt-1">
+                        {{ post.get_status_display }} · {{ post.created_at|date:"M d, Y" }} · {{ post.total_views }} views · {{ post.like_count }} likes
+                    </p>
+                </div>
+                <div class="flex gap-2 shrink-0">
+                    <a href="{% url 'post_edit' post.slug %}" class="text-sm text-blue-600 hover:underline">Edit</a>
+                    <a href="{% url 'post_delete' post.slug %}" class="text-sm text-red-600 hover:underline">Delete</a>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-gray-500">You haven't written any posts yet. <a href="{% url 'post_create' %}" class="text-blue-600 hover:underline">Write your first one!</a></p>
+            {% endfor %}
+        </div>
+
+        {% if my_shares %}
+        <h3 class="text-xl font-bold text-gray-900 mt-10 mb-6"><i class="fas fa-share mr-2 text-blue-500"></i>Posts I've Shared</h3>
+        <div class="space-y-4">
+            {% for share in my_shares %}
+            <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
+                {% if share.caption %}<p class="text-gray-800 mb-3">{{ share.caption }}</p>{% endif %}
+                <a href="{{ share.post.get_absolute_url }}" class="flex gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition">
+                    <img src="{{ share.post.thumbnail_url }}" class="w-16 h-16 object-cover rounded">
+                    <div>
+                        <p class="font-semibold text-gray-800 text-sm">{{ share.post.title }}</p>
+                        <p class="text-xs text-gray-500">by {{ share.post.author.username }}</p>
+                    </div>
+                </a>
+                <form method="post" action="{% url 'unshare_post' share.post.slug %}" class="mt-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{% url 'user_profile' %}">
+                    <button type="submit" class="text-xs text-red-500 hover:underline">Remove share</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

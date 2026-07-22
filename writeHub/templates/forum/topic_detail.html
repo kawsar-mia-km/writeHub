@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}{{ topic.title }} - Forum - WriteHub{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <a href="{% url 'forum:category_detail' topic.category.slug %}" class="text-sm text-blue-600 hover:underline">
+        <i class="fas fa-arrow-left mr-1"></i>{{ topic.category.name }}
+    </a>
+
+    <div class="flex items-center justify-between flex-wrap gap-4 mt-3 mb-6">
+        <h1 class="text-2xl md:text-3xl font-bold text-gray-900 break-words">
+            {% if topic.is_pinned %}<i class="fas fa-thumbtack text-yellow-500 mr-1"></i>{% endif %}
+            {{ topic.title }}
+        </h1>
+        {% if topic.author == user or user.is_staff %}
+        <form method="post" action="{% url 'forum:topic_delete' topic.slug %}" onsubmit="return confirm('Delete this topic and all its replies?');">
+            {% csrf_token %}
+            <button type="submit" class="text-sm px-3 py-1.5 border border-red-300 text-red-600 rounded-lg hover:bg-red-50">
+                <i class="fas fa-trash mr-1"></i>Delete
+            </button>
+        </form>
+        {% else %}
+        {% include "partials/report_form.html" with report_target_type="topic" report_target_id=topic.id %}
+        {% endif %}
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-6 mb-8">
+        <div class="flex items-center gap-3 mb-4">
+            <img src="{{ topic.author.profile.avatar_url }}" class="w-10 h-10 rounded-full object-cover">
+            <div>
+                <a href="{% url 'author_profile' topic.author.username %}" class="font-semibold text-gray-800 hover:text-blue-600">{{ topic.author.username }}</a>
+                <p class="text-xs text-gray-400">{{ topic.created_at|date:"M d, Y H:i" }} · {{ topic.total_views }} views</p>
+            </div>
+        </div>
+        <p class="text-gray-800 whitespace-pre-line break-words leading-relaxed">{{ topic.body }}</p>
+    </div>
+
+    <h2 class="text-xl font-bold text-gray-900 mb-4">{{ topic.reply_count }} Repl{{ topic.reply_count|pluralize:"y,ies" }}</h2>
+
+    <div class="space-y-4 mb-8">
+        {% for reply in replies %}
+        <div class="flex gap-3">
+            <img src="{{ reply.author.profile.avatar_url }}" class="w-9 h-9 rounded-full object-cover">
+            <div class="flex-1 bg-gray-50 rounded-lg p-4">
+                <div class="flex items-center justify-between">
+                    <span class="font-semibold text-gray-800">{{ reply.author.username }}</span>
+                    <span class="text-xs text-gray-400">{{ reply.created_at|date:"M d, Y H:i" }}</span>
+                </div>
+                <p class="text-gray-700 mt-1 whitespace-pre-line break-words">{{ reply.body }}</p>
+                <div class="flex items-center gap-3 mt-2">
+                    {% if reply.author == user or topic.author == user or user.is_staff %}
+                    <form method="post" action="{% url 'forum:reply_delete' reply.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="text-xs text-red-500 hover:underline">Delete</button>
+                    </form>
+                    {% endif %}
+                    {% if reply.author != user %}
+                    {% include "partials/report_form.html" with report_target_type="reply" report_target_id=reply.id %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-gray-500">No replies yet.</p>
+        {% endfor %}
+    </div>
+
+    {% if topic.is_locked %}
+    <p class="text-gray-500 bg-gray-50 rounded-lg p-4"><i class="fas fa-lock mr-2"></i>This topic is locked and no longer accepts replies.</p>
+    {% elif user.is_authenticated %}
+    <form method="post" class="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+        {% csrf_token %}
+        {{ form.hp_website }}
+        {{ form.body }}
+        {% if form.body.errors %}<p class="text-red-600 text-sm mt-1">{{ form.body.errors.0 }}</p>{% endif %}
+        <button type="submit" class="mt-3 px-5 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition">
+            Post Reply
+        </button>
+    </form>
+    {% else %}
+    <p class="text-gray-600"><a href="{% url 'login' %}?next={{ request.path }}" class="text-blue-600 hover:underline">Log in</a> to reply.</p>
+    {% endif %}
+</div>
+{% endblock %}

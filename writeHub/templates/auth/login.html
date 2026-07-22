@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Login - WriteHub{% endblock %}
+
+{% block content %}
+<div class="min-h-[70vh] flex items-center justify-center bg-gray-50 py-12 px-4">
+    <div class="bg-white shadow-lg rounded-xl p-8 max-w-md w-full border border-gray-100">
+        <h2 class="text-2xl font-bold text-gray-800 text-center mb-6">Welcome back</h2>
+
+        <form method="POST" novalidate>
+            {% csrf_token %}
+            {% for field in form %}
+                {% if field.name == 'remember_me' %}
+                <div class="mb-4 flex items-center justify-between">
+                    <label class="flex items-center gap-2 text-sm text-gray-600">
+                        {{ field }} Remember me
+                    </label>
+                    <a href="{% url 'password_reset' %}" class="text-sm text-blue-500 hover:underline">Forgot password?</a>
+                </div>
+                {% else %}
+                <div class="mb-4">
+                    <label for="{{ field.id_for_label }}" class="block text-gray-700 font-medium mb-1">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}<p class="text-red-600 text-sm mt-1">{{ error }}</p>{% endfor %}
+                </div>
+                {% endif %}
+            {% endfor %}
+
+            <button type="submit" class="w-full bg-gray-900 hover:bg-gray-800 text-white font-semibold py-2.5 rounded-lg transition duration-200">
+                Login
+            </button>
+        </form>
+
+        <p class="mt-4 text-center text-gray-600 text-sm">
+            Don't have an account? <a href="{% url 'register' %}" class="text-blue-500 hover:underline">Register here</a>.
+        </p>
+    </div>
+</div>
+{% endblock %}

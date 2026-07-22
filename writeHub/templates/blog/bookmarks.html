@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}My Bookmarks - WriteHub{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <h1 class="text-3xl font-bold mb-8 text-gray-900"><i class="fas fa-bookmark text-blue-500 mr-2"></i>My Bookmarks</h1>
+
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {% for bookmark in bookmarks %}
+        <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition border border-gray-100">
+            <a href="{{ bookmark.post.get_absolute_url }}" class="block h-40 bg-gray-200">
+                <img src="{{ bookmark.post.thumbnail_url }}" alt="{{ bookmark.post.title }}" class="w-full h-full object-cover">
+            </a>
+            <div class="p-5">
+                <h3 class="font-semibold mb-2 hover:text-blue-600"><a href="{{ bookmark.post.get_absolute_url }}">{{ bookmark.post.title }}</a></h3>
+                <p class="text-sm text-gray-500">by {{ bookmark.post.author.username }} · saved {{ bookmark.created_at|timesince }} ago</p>
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-gray-500 col-span-full">You haven't bookmarked any posts yet. Look for the bookmark icon on a post to save it.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

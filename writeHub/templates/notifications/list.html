@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Notifications - WriteHub{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <h1 class="text-3xl font-bold mb-8 text-gray-900">Notifications</h1>
+
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm divide-y">
+        {% for note in notifications %}
+        <a href="{{ note.url|default:'#' }}" class="flex items-start gap-3 p-4 hover:bg-gray-50 transition {% if not note.is_read %}bg-blue-50{% endif %}">
+            <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0
+                {% if note.notification_type == 'like' %}bg-red-100 text-red-500
+                {% elif note.notification_type == 'comment' %}bg-blue-100 text-blue-500
+                {% elif note.notification_type == 'follow' %}bg-purple-100 text-purple-500
+                {% elif note.notification_type == 'forum_reply' %}bg-green-100 text-green-500
+                {% elif note.notification_type == 'share' %}bg-teal-100 text-teal-600
+                {% elif note.notification_type == 'review' %}bg-yellow-100 text-yellow-600
+                {% else %}bg-yellow-100 text-yellow-600{% endif %}">
+                {% if note.notification_type == 'like' %}<i class="fas fa-heart"></i>
+                {% elif note.notification_type == 'comment' %}<i class="fas fa-comment"></i>
+                {% elif note.notification_type == 'follow' %}<i class="fas fa-user-plus"></i>
+                {% elif note.notification_type == 'forum_reply' %}<i class="fas fa-comments"></i>
+                {% elif note.notification_type == 'share' %}<i class="fas fa-share"></i>
+                {% elif note.notification_type == 'review' %}<i class="fas fa-star"></i>
+                {% else %}<i class="fas fa-envelope"></i>{% endif %}
+            </div>
+            <div class="flex-1">
+                <p class="text-gray-800 text-sm">{{ note.text }}</p>
+                <p class="text-xs text-gray-400 mt-1">{{ note.created_at|timesince }} ago</p>
+            </div>
+        </a>
+        {% empty %}
+        <p class="text-gray-500 p-6 text-center">You're all caught up — no notifications yet.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

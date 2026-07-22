@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}{{ category.name }} - Forum - WriteHub{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="flex items-center justify-between flex-wrap gap-4 mb-8">
+        <div>
+            <a href="{% url 'forum:forum_home' %}" class="text-sm text-blue-600 hover:underline"><i class="fas fa-arrow-left mr-1"></i>Back to Forum</a>
+            <h1 class="text-3xl font-bold text-gray-900 mt-2">{{ category.name }}</h1>
+            {% if category.description %}<p class="text-gray-600 mt-1">{{ category.description }}</p>{% endif %}
+        </div>
+        {% if user.is_authenticated %}
+        <a href="{% url 'forum:topic_create' %}" class="px-4 py-2 text-sm rounded-lg bg-gray-900 hover:bg-gray-800 text-white font-medium transition">
+            <i class="fas fa-plus mr-1"></i>New Topic
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="space-y-3">
+        {% for topic in topics %}
+        <div class="bg-white p-4 rounded-lg border border-gray-100 shadow-sm flex items-center justify-between gap-4">
+            <div class="min-w-0">
+                <a href="{{ topic.get_absolute_url }}" class="font-semibold text-gray-800 hover:text-blue-600 break-words">
+                    {% if topic.is_pinned %}<i class="fas fa-thumbtack text-yellow-500 mr-1" title="Pinned"></i>{% endif %}
+                    {% if topic.is_locked %}<i class="fas fa-lock text-gray-400 mr-1" title="Locked"></i>{% endif %}
+                    {{ topic.title }}
+                </a>
+                <p class="text-sm text-gray-500 mt-1">by {{ topic.author.username }} · {{ topic.created_at|date:"M d, Y" }}</p>
+            </div>
+            <span class="text-sm text-gray-400 whitespace-nowrap shrink-0"><i class="fas fa-comments mr-1"></i>{{ topic.num_replies }}</span>
+        </div>
+        {% empty %}
+        <p class="text-gray-500">No topics in this category yet.</p>
+        {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="flex justify-center mt-10 gap-2">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}" class="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-100">Previous</a>
+        {% endif %}
+        <span class="px-4 py-2 text-gray-600">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" class="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-100">Next</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

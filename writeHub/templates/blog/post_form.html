@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_edit %}Edit Post{% else %}Write a New Post{% endif %} - WriteHub{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <h1 class="text-3xl font-bold mb-8 text-gray-900">{% if is_edit %}Edit Post{% else %}Write a New Post{% endif %}</h1>
+
+    <form method="post" enctype="multipart/form-data" class="space-y-6 bg-white p-8 rounded-xl shadow-md border border-gray-100">
+        {% csrf_token %}
+
+        <div>
+            <label class="block text-gray-700 font-medium mb-2">Title</label>
+            {{ form.title }}
+            {% if form.title.errors %}<p class="text-red-600 text-sm mt-1">{{ form.title.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-6">
+            <div>
+                <label class="block text-gray-700 font-medium mb-2">Category</label>
+                {{ form.category }}
+            </div>
+            <div>
+                <label class="block text-gray-700 font-medium mb-2">Status</label>
+                {{ form.status }}
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-medium mb-2">Tags</label>
+            {{ form.tags }}
+            <p class="text-xs text-gray-400 mt-1">{{ form.tags.help_text }}</p>
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-medium mb-2">Cover Image</label>
+            {{ form.thumbnail }}
+            {% if is_edit and post.thumbnail %}
+            <img src="{{ post.thumbnail_url }}" class="mt-3 h-32 rounded-lg object-cover">
+            {% endif %}
+        </div>
+
+        <div>
+            <label class="block text-gray-700 font-medium mb-2">Content</label>
+            {{ form.content }}
+            {% if form.content.errors %}<p class="text-red-600 text-sm mt-1">{{ form.content.errors.0 }}</p>{% endif %}
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+                <p>
+                    <i class="fab fa-markdown mr-1"></i>
+                    Markdown supported —
+                    <code class="bg-gray-100 px-1 rounded">**bold**</code>,
+                    <code class="bg-gray-100 px-1 rounded">_italic_</code>,
+                    <code class="bg-gray-100 px-1 rounded">## headings</code>,
+                    <code class="bg-gray-100 px-1 rounded">`code`</code>,
+                    <code class="bg-gray-100 px-1 rounded">```blocks```</code>,
+                    <code class="bg-gray-100 px-1 rounded">[links](url)</code>,
+                    lists, tables, and images.
+                </p>
+                <p><span id="word-count">0</span> words · <span id="save-status" class="text-gray-400">Not saved</span></p>
+            </div>
+        </div>
+
+        <div class="flex gap-3 flex-wrap">
+            <button type="submit" class="px-6 py-2.5 bg-gray-900 hover:bg-gray-800 text-white font-semibold rounded-lg transition">
+                {% if is_edit %}Save Changes{% else %}Publish Post{% endif %}
+            </button>
+            <a href="{% if is_edit %}{{ post.get_absolute_url }}{% else %}{% url 'dashboard' %}{% endif %}" class="px-6 py-2.5 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 transition">
+                Cancel
+            </a>
+            {% if not is_edit %}
+            <button type="button" id="clearDraft" class="ml-auto px-4 py-2.5 text-sm text-gray-500 hover:text-red-500">
+                <i class="fas fa-trash-alt mr-1"></i>Clear saved draft
+            </button>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<script>
+(function () {
+    const form = document.querySelector('form');
+    if (!form) return;
+    const isEdit = {% if is_edit %}true{% else %}false{% endif %};
+    // Only autosave the "create" form -- editing an existing post already
+    // saves on submit, and we don't want a stale draft polluting an edit.
+    const DRAFT_KEY = 'writehub:draft:new-post';
+
+    const titleEl = form.querySelector('input[name="title"]');
+    const contentEl = form.querySelector('textarea[name="content"]');
+    const tagsEl = form.querySelector('input[name="tags"]');
+    const wordCountEl = document.getElementById('word-count');
+    const saveStatusEl = document.getElementById('save-status');
+
+    function updateWordCount() {
+        const text = (contentEl?.value || '').trim();
+        const words = text ? text.split(/\s+/).length : 0;
+        if (wordCountEl) wordCountEl.textContent = words.toLocaleString();
+    }
+    contentEl?.addEventListener('input', updateWordCount);
+    updateWordCount();
+
+    if (!isEdit) {
+        // Restore any saved draft on load
+        try {
+            const raw = localStorage.getItem(DRAFT_KEY);
+            if (raw) {
+                const draft = JSON.parse(raw);
+                if (titleEl && !titleEl.value && draft.title) titleEl.value = draft.title;
+                if (contentEl && !contentEl.value && draft.content) contentEl.value = draft.content;
+                if (tagsEl && !tagsEl.value && draft.tags) tagsEl.value = draft.tags;
+                if (saveStatusEl) saveStatusEl.textContent = 'Draft restored';
+                updateWordCount();
+            }
+        } catch (_) {}
+
+        let saveTimer;
+        function save() {
+            try {
+                localStorage.setItem(DRAFT_KEY, JSON.stringify({
+                    title: titleEl?.value || '',
+                    content: contentEl?.value || '',
+                    tags: tagsEl?.value || '',
+                    savedAt: Date.now(),
+                }));
+                if (saveStatusEl) saveStatusEl.textContent = 'Draft saved · ' + new Date().toLocaleTimeString();
+            } catch (_) {}
+        }
+        function scheduleSave() {
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(save, 1200);
+        }
+        [titleEl, contentEl, tagsEl].forEach(el => el?.addEventListener('input', scheduleSave));
+
+        // Clear the draft once we successfully submit.
+        form.addEventListener('submit', () => {
+            try { localStorage.removeItem(DRAFT_KEY); } catch (_) {}
+        });
+
+        document.getElementById('clearDraft')?.addEventListener('click', () => {
+            if (!confirm('Discard your saved draft?')) return;
+            try { localStorage.removeItem(DRAFT_KEY); } catch (_) {}
+            if (titleEl) titleEl.value = '';
+            if (contentEl) contentEl.value = '';
+            if (tagsEl) tagsEl.value = '';
+            if (saveStatusEl) saveStatusEl.textContent = 'Draft cleared';
+            updateWordCount();
+        });
+    }
+})();
+</script>
+{% endblock %}
